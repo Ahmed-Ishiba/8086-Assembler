@@ -238,6 +238,9 @@ int main(){
     int instruction_count = 0;
 
     while (fgets(buffer, sizeof(buffer), ptr) != NULL && instruction_count < MAX_INSTRUCTIONS) {
+        char* cmt = strchr(buffer, ';');
+        if (cmt) *cmt = '\0';
+        for (char* p = buffer; *p; p++) *p = toupper((unsigned char)*p);
         char* token;
         // Extract mnemonic
         token = strtok(buffer, " \t\n\r");
