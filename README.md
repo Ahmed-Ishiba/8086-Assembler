@@ -2,3 +2,5 @@
 
 to start off I wanted to first test slicing and file reading and writing after that I started tokenizing and currently I am storing the tokenized instructions in a struct instruction array and will see if this is a good method or no (it seems promising)  
 now i plan on implementing some kind of LUT in order to translate the mnemonics  
+
+translating the mnemonics turned out to be more of a challange than I tought, I just have a simple look up table right now but might remove it and implement a bigger table or maybe just add conditions for each instruction so we know which opcode do we use exactly
