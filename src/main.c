@@ -1,34 +1,54 @@
 #include <stdio.h>
 #include <string.h>
-
+#include <ctype.h>
 #define MAX_TOKEN_LENGTH 16
 #define MAX_INSTRUCTIONS 50
 typedef enum {
-    REG_AL = 0,
-    REG_CL = 1,
-    REG_DL = 2,
-    REG_BL = 3,
-    REG_AH = 4,
-    REG_CH = 5,
-    REG_DH = 6,
-    REG_BH = 7,
+    REGISTER,
+    SEGMENT,
+    IMMEDIATE,
+    MEMORY,
+    NULL_OPERAND,
+} OperandType;
 
-    REG_AX = 8,
-    REG_CX = 9,
-    REG_DX = 10,
-    REG_BX = 11,
-    REG_SP = 12,
-    REG_BP = 13,
-    REG_SI = 14,
-    REG_DI = 15,
-
-    REG_CS = 16,
-    REG_DS = 17,
-    REG_SS = 18,
-    REG_ES = 19,
-
-    REG_NONE = -1
+typedef enum {
+    AL = 0,
+    CL = 1,
+    DL = 2,
+    BL = 3,
+    AH = 4,
+    CH = 5,
+    DH = 6,
+    BH = 7,
+    AX = 8,
+    CX = 9,
+    DX = 10,
+    BX = 11,
+    SP = 12,
+    BP = 13,
+    SI = 14,
+    DI = 15,
+    CS = 16,
+    DS = 17,
+    SS = 18,
+    ES = 19,
+    NONE = -1
 } Register;
+
+typedef struct {
+    OperandType type;
+    Register reg;
+    int value;
+    int size;       // 8 or 16 bits
+} Operand;
+
+typedef struct {
+    char mnemonic[MAX_TOKEN_LENGTH];    
+    Operand operand1;
+    Operand operand2;
+}instruction;
+
+
 /*
 instrutions
 MOV, XCHG, PUSH, POP, LEA
@@ -172,12 +192,35 @@ const char* get_opcode(const char* mnemonic) {
     return NULL;
 }
 
+Register findRegister(char* token){
+    char* reg[] = {
+        "AL","CL","DL","BL",
+        "AH","CH","DH","BH",
+        "AX","CX","DX","BX",
+        "SP","BP","SI","DI",
+        "CS","DS","SS","ES"
+    };
+    for(int i=0;i<20;i++)if(strcmp(token, reg[i])==0)return (Register)i;
+    return (Register)-1;
+}
 
-typedef struct {
-    char mnemonic[MAX_TOKEN_LENGTH];    
-    char operand1[MAX_TOKEN_LENGTH];
-    char operand2[MAX_TOKEN_LENGTH];
-}instruction;
+OperandType identifyOperand(const char* token) {
+    if (token == NULL || strlen(token) == 0)return NULL_OPERAND;
+
+    char* reg[] = {
+        "AL", "AH", "AX", "BL", "BH", "BX",
+        "CL", "CH", "CX", "DL", "DH", "DX",
+        "SP", "BP", "SI", "DI"
+    };
+    char* seg[] = {"SS", "ES", "DS", "CS"};
+    for (int i = 0; i < 16; i++) if (strcmp(token, reg[i]) == 0)return REGISTER;
+
+    for (int i = 0; i < 4; i++) if (strcmp(token, seg[i]) == 0)return SEGMENT;
+    int len = strlen(token);
+    if (len >= 2 && token[0] == '[' && token[len - 1] == ']')return MEMORY;
+    if (isdigit((unsigned char)token[0]) ||(token[0] == '-' && isdigit((unsigned char)token[1])))return IMMEDIATE;
+    return NULL_OPERAND;
+}
 
 int main(){
     FILE* ptr;
@@ -202,26 +245,40 @@ int main(){
         if (token == NULL)continue;
         
         strcpy(program[instruction_count].mnemonic, token);
-
+        program[instruction_count].operand1 = (Operand){NULL_OPERAND, NONE, 0, 0};
+        program[instruction_count].operand2 = (Operand){NULL_OPERAND, NONE, 0, 0};
         token = strtok(NULL, " ,\t\n\r");
 
-        if (token != NULL)strcpy(program[instruction_count].operand1, token);
+        if (token != NULL){
+            program[instruction_count].operand1.type = identifyOperand(token);
+            program[instruction_count].operand1.reg = findRegister(token);
+        }
 
-        else program[instruction_count].operand1[0] = '\0';
+        else program[instruction_count].operand1.type=NULL_OPERAND;
 
         // Extract operand 2
         token = strtok(NULL, " ,\t\n\r");
 
-        if (token != NULL)strcpy(program[instruction_count].operand2, token);
+        if (token != NULL){
+            program[instruction_count].operand2.type= identifyOperand(token);
+            program[instruction_count].operand2.reg = findRegister(token);
+        }
 
-        else program[instruction_count].operand2[0] = '\0';
+        else {
+            program[instruction_count].operand2.type=NULL_OPERAND;
+        }
 
         instruction_count++;
 
     }
+    static const char* type_name[] = {"REG","SEG","IMM","MEM","NONE"};
     for (int i = 0; i < instruction_count; i++) {
         const char* opcode = get_opcode(program[i].mnemonic);
-
+        fprintf(out_ptr, "%-6s | %-7s reg=%2d | %-7s reg=%2d | opcode: %s\n",
+        program[i].mnemonic,
+        type_name[program[i].operand1.type], program[i].operand1.reg,
+        type_name[program[i].operand2.type], program[i].operand2.reg,
+        opcode ? opcode : "(none)");
     }
     
 
