@@ -3,6 +3,15 @@
 
 #define MAX_TOKEN_LENGTH 16
 #define MAX_INSTRUCTIONS 50
+enum Generalregisters{
+    AL ,AH, AX, BL,BH,BX, CL,CH,CX, DL,DH,DX
+};
+enum PointerRegisters{
+    SP, BP, IP, DI,SI
+};
+enum SegmentRegisters{
+    CS, DS, SS, ES
+};
 /*
 instrutions
 MOV, XCHG, PUSH, POP, LEA
@@ -195,7 +204,7 @@ int main(){
     }
     for (int i = 0; i < instruction_count; i++) {
         const char* opcode = get_opcode(program[i].mnemonic);
-        
+
     }
     
 
