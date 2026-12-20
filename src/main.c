@@ -3,15 +3,32 @@
 
 #define MAX_TOKEN_LENGTH 16
 #define MAX_INSTRUCTIONS 50
-enum Generalregisters{
-    AL ,AH, AX, BL,BH,BX, CL,CH,CX, DL,DH,DX
-};
-enum PointerRegisters{
-    SP, BP, IP, DI,SI
-};
-enum SegmentRegisters{
-    CS, DS, SS, ES
-};
+typedef enum {
+    REG_AL = 0,
+    REG_CL = 1,
+    REG_DL = 2,
+    REG_BL = 3,
+    REG_AH = 4,
+    REG_CH = 5,
+    REG_DH = 6,
+    REG_BH = 7,
+
+    REG_AX = 8,
+    REG_CX = 9,
+    REG_DX = 10,
+    REG_BX = 11,
+    REG_SP = 12,
+    REG_BP = 13,
+    REG_SI = 14,
+    REG_DI = 15,
+
+    REG_CS = 16,
+    REG_DS = 17,
+    REG_SS = 18,
+    REG_ES = 19,
+
+    REG_NONE = -1
+} Register;
 /*
 instrutions
 MOV, XCHG, PUSH, POP, LEA
