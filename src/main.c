@@ -12,7 +12,23 @@ typedef enum {
     MEMORY,
     NULL_OPERAND,
 } OperandType;
-
+typedef enum {
+    OP_NONE,
+    OP_R8,
+    OP_R16,
+    OP_RM8,
+    OP_RM16,
+    OP_SREG,
+    OP_IMM8,
+    OP_IMM16
+} OperandPattern;
+typedef enum {
+    ENC_MODRM,
+    ENC_MODRM_EXT,
+    ENC_OPCODE_REG,
+    ENC_FIXED,
+    ENC_ACC_IMM
+} EncodingType;
 typedef enum {
     AL = 0,
     CL = 1,
@@ -45,7 +61,7 @@ typedef struct {
 } Operand;
 
 typedef struct {
-    char mnemonic[MAX_TOKEN_LENGTH];    
+    const char mnemonic[MAX_TOKEN_LENGTH];    
     Operand operand1;
     Operand operand2;
 }instruction;
@@ -69,7 +85,28 @@ CLC, STC, CMC, CLD, STD, CLI, STI, HLT
 
 NOP, WAIT ESC
 */
-
+int matches(Operand op, OperandPattern pattern) {
+    switch (pattern) {
+        case OP_NONE:
+            return op.type == NULL_OPERAND;
+        case OP_R8:
+            return op.type == REGISTER && op.size == 8;
+        case OP_R16:
+            return op.type == REGISTER && op.size == 16;
+        case OP_RM8:
+            return (op.type == REGISTER || op.type == MEMORY)&& op.size == 8;
+        case OP_RM16:
+            return (op.type == REGISTER || op.type == MEMORY)&& op.size == 16;
+        case OP_SREG:
+            return op.type == SEGMENT;
+        case OP_IMM8:
+            return op.type == IMMEDIATE &&op.value >= -128 && op.value <= 255;
+        case OP_IMM16:
+            return op.type == IMMEDIATE &&op.value >= -32768 && op.value <= 65535;
+        default:
+            return 0;
+    }
+}
 
 /*
 const char* get_opcode(const char* mnemonic) {
@@ -235,8 +272,8 @@ int main(){
 
     char buffer[4096];
     
-    out_ptr = fopen("/home/ahmed-ishiba/embedded_projects/8086-Assembler/src/out.txt", "w");
-    ptr = fopen("/home/ahmed-ishiba/embedded_projects/8086-Assembler/src/test.asm", "r");
+    out_ptr = fopen("out.txt", "w");
+    ptr = fopen("test.asm", "r");
     
     if (ptr == NULL) {perror("Error opening test.asm");return 1;}
     if(out_ptr == NULL){perror("Error opening out.txt");return 1;}
