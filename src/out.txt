@@ -1,7 +1,7 @@
-ORG    | IMM     reg=-1 | NONE    reg=-1 | opcode: (none)
-MOV    | REG     reg= 8 | IMM     reg=-1 | opcode: 88-8B, C6-C7, B0-BF, A0-A3, 8C-8E
-MOV    | REG     reg=11 | IMM     reg=-1 | opcode: 88-8B, C6-C7, B0-BF, A0-A3, 8C-8E
-ADD    | REG     reg= 8 | REG     reg=11 | opcode: 00-05
-SUB    | REG     reg= 8 | IMM     reg=-1 | opcode: 28-2D
-MOV    | REG     reg= 9 | REG     reg= 8 | opcode: 88-8B, C6-C7, B0-BF, A0-A3, 8C-8E
-HLT    | NONE    reg=-1 | NONE    reg=-1 | opcode: F4
+ORG    | IMM  reg=-1 val=0100 | NONE reg=-1 val=0000 | opcode: (none)
+MOV    | REG  reg= 8 val=0000 | IMM  reg=-1 val=1234 | opcode: 88-8B, C6-C7, B0-BF, A0-A3, 8C-8E
+MOV    | REG  reg=11 val=0000 | IMM  reg=-1 val=0005 | opcode: 88-8B, C6-C7, B0-BF, A0-A3, 8C-8E
+ADD    | REG  reg= 8 val=0000 | REG  reg=11 val=0000 | opcode: 00-05
+SUB    | REG  reg= 8 val=0000 | IMM  reg=-1 val=0002 | opcode: 28-2D
+MOV    | REG  reg= 9 val=0000 | REG  reg= 8 val=0000 | opcode: 88-8B, C6-C7, B0-BF, A0-A3, 8C-8E
+HLT    | NONE reg=-1 val=0000 | NONE reg=-1 val=0000 | opcode: F4

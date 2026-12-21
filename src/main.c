@@ -267,11 +267,11 @@ int main(){
     static const char* type_name[] = {"REG","SEG","IMM","MEM","NONE"};
     for (int i = 0; i < instruction_count; i++) {
         const char* opcode = get_opcode(program[i].mnemonic);
-        fprintf(out_ptr, "%-6s | %-7s reg=%2d | %-7s reg=%2d | opcode: %s\n",
-        program[i].mnemonic,
-        type_name[program[i].operand1.type], program[i].operand1.reg,
-        type_name[program[i].operand2.type], program[i].operand2.reg,
-        opcode ? opcode : "(none)");
+        fprintf(out_ptr, "%-6s | %-4s reg=%2d val=%04X | %-4s reg=%2d val=%04X | opcode: %s\n",
+            program[i].mnemonic,
+            type_name[program[i].operand1.type], program[i].operand1.reg, program[i].operand1.value,
+            type_name[program[i].operand2.type], program[i].operand2.reg, program[i].operand2.value,
+            opcode ? opcode : "(none)");
     }
     
 
