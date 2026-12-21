@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+
 #define MAX_TOKEN_LENGTH 16
 #define MAX_INSTRUCTIONS 50
 typedef enum {
@@ -68,8 +69,7 @@ CLC, STC, CMC, CLD, STD, CLI, STI, HLT
 NOP, WAIT ESC
 */
 
-#include <stdio.h>
-#include <string.h>
+
 
 const char* get_opcode(const char* mnemonic) {
 
@@ -192,34 +192,40 @@ const char* get_opcode(const char* mnemonic) {
     return NULL;
 }
 
-Register findRegister(char* token){
-    char* reg[] = {
-        "AL","CL","DL","BL",
-        "AH","CH","DH","BH",
-        "AX","CX","DX","BX",
-        "SP","BP","SI","DI",
+void parseOperand(Operand* op, const char* token) {
+    static const char* names[] = {
+        "AL","CL","DL","BL","AH","CH","DH","BH",
+        "AX","CX","DX","BX","SP","BP","SI","DI",
         "CS","DS","SS","ES"
     };
-    for(int i=0;i<20;i++)if(strcmp(token, reg[i])==0)return (Register)i;
-    return (Register)-1;
-}
 
-OperandType identifyOperand(const char* token) {
-    if (token == NULL || strlen(token) == 0)return NULL_OPERAND;
+    *op = (Operand){NULL_OPERAND, NONE, 0, 0};
+    if (token == NULL || *token == '\0') return;
 
-    char* reg[] = {
-        "AL", "AH", "AX", "BL", "BH", "BX",
-        "CL", "CH", "CX", "DL", "DH", "DX",
-        "SP", "BP", "SI", "DI"
-    };
-    char* seg[] = {"SS", "ES", "DS", "CS"};
-    for (int i = 0; i < 16; i++) if (strcmp(token, reg[i]) == 0)return REGISTER;
+    // register or segment register
+    for (int i = 0; i < 20; i++) {
+        if (strcmp(token, names[i]) == 0) {
+            op->reg  = (Register)i;
+            op->type = (i >= CS) ? SEGMENT : REGISTER;
+            op->size = (i < AX) ? 8 : 16;
+            return;
+        }
+    }
 
-    for (int i = 0; i < 4; i++) if (strcmp(token, seg[i]) == 0)return SEGMENT;
+    // memory
     int len = strlen(token);
-    if (len >= 2 && token[0] == '[' && token[len - 1] == ']')return MEMORY;
-    if (isdigit((unsigned char)token[0]) ||(token[0] == '-' && isdigit((unsigned char)token[1])))return IMMEDIATE;
-    return NULL_OPERAND;
+    if (len >= 2 && token[0] == '[' && token[len - 1] == ']') {
+        op->type = MEMORY;
+        return;
+    }
+
+    // immediate
+    if (isdigit((unsigned char)token[0]) ||
+        (token[0] == '-' && isdigit((unsigned char)token[1]))) {
+        op->type  = IMMEDIATE;
+        int base  = (token[len - 1] == 'H') ? 16 : 10;   // 1234H = hex, 10 = decimal
+        op->value = (int)strtol(token, NULL, base);       // strtol stops at the 'H'
+    }
 }
 
 int main(){
@@ -254,7 +260,15 @@ int main(){
 
         if (token != NULL){
             program[instruction_count].operand1.type = identifyOperand(token);
-            program[instruction_count].operand1.reg = findRegister(token);
+
+            switch(program[instruction_count].operand1.type){
+                case IMMEDIATE:
+                    program[instruction_count].operand1.value = token;
+                case REGISTER:
+                    program[instruction_count].operand1.reg = findRegister(token);
+            }
+
+            
         }
 
         else program[instruction_count].operand1.type=NULL_OPERAND;
