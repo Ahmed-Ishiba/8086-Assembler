@@ -54,6 +54,15 @@ typedef enum {
 } Register;
 
 typedef struct {
+    const char* mnemonic;
+    OperandPattern dst;
+    OperandPattern src;
+    unsigned char opcode;
+    EncodingType encoding;
+    int modrm_ext;
+} InstructionForm;
+
+typedef struct {
     OperandType type;
     Register reg;
     int value;
@@ -66,6 +75,33 @@ typedef struct {
     Operand operand2;
 }instruction;
 
+InstructionForm instruction_table[] = {
+
+    // MOV r/m8, r8
+    {"MOV", OP_RM8, OP_R8, 0x88, ENC_MODRM, -1},
+
+    // MOV r/m16, r16
+    {"MOV", OP_RM16, OP_R16, 0x89, ENC_MODRM, -1},
+
+    // MOV r8, r/m8
+    {"MOV", OP_R8, OP_RM8, 0x8A, ENC_MODRM, -1},
+
+    // MOV r16, r/m16
+    {"MOV", OP_R16, OP_RM16, 0x8B, ENC_MODRM, -1},
+
+    // MOV r/m8, imm8
+    {"MOV", OP_RM8, OP_IMM8, 0xC6, ENC_MODRM_EXT, 0},
+
+    // MOV r/m16, imm16
+    {"MOV", OP_RM16, OP_IMM16, 0xC7, ENC_MODRM_EXT, 0},
+
+    // MOV r8, imm8
+    {"MOV", OP_R8, OP_IMM8, 0xB0, ENC_OPCODE_REG, -1},
+
+    // MOV r16, imm16
+    {"MOV", OP_R16, OP_IMM16, 0xB8, ENC_OPCODE_REG, -1}
+
+};
 
 /*
 instrutions
@@ -107,7 +143,18 @@ int matches(Operand op, OperandPattern pattern) {
             return 0;
     }
 }
+const InstructionForm* findInstructionForm(instruction inst) {
 
+    int table_size = sizeof(instruction_table) /sizeof(instruction_table[0]);
+    for (int i = 0; i < table_size; i++) {
+        InstructionForm* form = &instruction_table[i];
+        if (strcmp(inst.mnemonic, form->mnemonic) != 0)continue;
+        if (!matches(inst.operand1, form->dst))continue;
+        if (!matches(inst.operand2, form->src))continue;
+        return form;
+    }
+    return NULL;
+}
 /*
 const char* get_opcode(const char* mnemonic) {
 
