@@ -4,3 +4,5 @@ to start off I wanted to first test slicing and file reading and writing after t
 now i plan on implementing some kind of LUT in order to translate the mnemonics  
 
 translating the mnemonics turned out to be more of a challange than I tought, I just have a simple look up table right now but might remove it and implement a bigger table or maybe just add conditions for each instruction so we know which opcode do we use exactly
+
+Honestly I don't know why I had 2 functions that just parse the register and they don't even identify the size or if it was Immediate or memory, last commit I wrote the parse Operand function that fills all the operand fields, don't judge me I know I am dumb
