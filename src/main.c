@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdlib.h>
 
 #define MAX_TOKEN_LENGTH 16
 #define MAX_INSTRUCTIONS 50
@@ -253,37 +254,12 @@ int main(){
 
         if (token == NULL)continue;
         
-        strcpy(program[instruction_count].mnemonic, token);
-        program[instruction_count].operand1 = (Operand){NULL_OPERAND, NONE, 0, 0};
-        program[instruction_count].operand2 = (Operand){NULL_OPERAND, NONE, 0, 0};
-        token = strtok(NULL, " ,\t\n\r");
+        instruction* cur = &program[instruction_count];
+        strncpy(cur->mnemonic, token, MAX_TOKEN_LENGTH - 1);
+        cur->mnemonic[MAX_TOKEN_LENGTH - 1] = '\0';
 
-        if (token != NULL){
-            program[instruction_count].operand1.type = identifyOperand(token);
-
-            switch(program[instruction_count].operand1.type){
-                case IMMEDIATE:
-                    program[instruction_count].operand1.value = token;
-                case REGISTER:
-                    program[instruction_count].operand1.reg = findRegister(token);
-            }
-
-            
-        }
-
-        else program[instruction_count].operand1.type=NULL_OPERAND;
-
-        // Extract operand 2
-        token = strtok(NULL, " ,\t\n\r");
-
-        if (token != NULL){
-            program[instruction_count].operand2.type= identifyOperand(token);
-            program[instruction_count].operand2.reg = findRegister(token);
-        }
-
-        else {
-            program[instruction_count].operand2.type=NULL_OPERAND;
-        }
+        parseOperand(&cur->operand1, strtok(NULL, " ,\t\n\r"));
+        parseOperand(&cur->operand2, strtok(NULL, " ,\t\n\r"));
 
         instruction_count++;
 
