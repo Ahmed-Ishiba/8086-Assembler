@@ -86,12 +86,13 @@ InstructionForm instruction_table[] = {
     {"MOV", OP_R16, OP_RM16, 0x8B, ENC_MODRM, -1},
     // MOV r/m8, imm8
     {"MOV", OP_RM8, OP_IMM8, 0xC6, ENC_MODRM_EXT, 0},
+    // MOV r16, imm16
+    {"MOV", OP_R16, OP_IMM16, 0xB8, ENC_OPCODE_REG, -1},
     // MOV r/m16, imm16
     {"MOV", OP_RM16, OP_IMM16, 0xC7, ENC_MODRM_EXT, 0},
     // MOV r8, imm8
-    {"MOV", OP_R8, OP_IMM8, 0xB0, ENC_OPCODE_REG, -1},
-    // MOV r16, imm16
-    {"MOV", OP_R16, OP_IMM16, 0xB8, ENC_OPCODE_REG, -1}
+    {"MOV", OP_R8, OP_IMM8, 0xB0, ENC_OPCODE_REG, -1}
+    
 };
 
 /*
@@ -158,28 +159,39 @@ typedef enum {
     OP_IMM16
 } OperandPattern;
 */
-unsigned char calcModRM(InstructionForm* instr) {
-    
-    switch(instr->dst){
-        case OP_R16:
-            switch (instr->src)
-            {
-            case OP_R16:
-                mod = 3;
-                break;
-            
-            default:
-                break;
-            }
-    }  
-    
-    return (mod << 6) | (reg << 3) | rm;
-}
 int getRegisterCode(Register reg) {
     if (reg >= AL && reg <= BH)return reg;
     if (reg >= AX && reg <= DI)return reg - AX;
     return -1;
 }
+
+int calcModRM(const InstructionForm* form, const instruction* instr) {
+    int mod = 3;
+    int reg = -1,rm=-1;
+    Operand dst = instr->operand1;
+    Operand src = instr->operand2;
+
+    if(form->encoding == ENC_MODRM_EXT){
+        reg = form->modrm_ext;
+        if (dst.type != REGISTER)return -1;
+        rm = getRegisterCode(dst.reg);
+    }
+    else if(form->encoding == ENC_MODRM){
+        if(form->dst == OP_RM8 || form->dst == OP_RM16){
+            reg = getRegisterCode(src.reg);
+            rm = getRegisterCode(dst.reg);
+        }
+        else if(form->dst == OP_R8 || form->dst == OP_R16){
+            reg = getRegisterCode(dst.reg);
+            rm = getRegisterCode(src.reg);
+        }
+        else return -1;
+    }
+    else return -1;
+    if(reg<0 || reg>7 || rm <0 || rm>7)return -1;
+    return (mod << 6) | (reg << 3) | rm;
+}
+
 void parseOperand(Operand* op, const char* token) {
     static const char* names[] = {
         "AL","CL","DL","BL","AH","CH","DH","BH",
@@ -252,14 +264,14 @@ int main(){
 
     }
     static const char* type_name[] = {"REG","SEG","IMM","MEM","NONE"};
-    for (int i = 0; i < instruction_count; i++) {
-        const char* opcode = get_opcode(program[i].mnemonic);
-        fprintf(out_ptr, "%-6s | %-4s reg=%2d val=%04X | %-4s reg=%2d val=%04X | opcode: %s\n",
-            program[i].mnemonic,
-            type_name[program[i].operand1.type], program[i].operand1.reg, program[i].operand1.value,
-            type_name[program[i].operand2.type], program[i].operand2.reg, program[i].operand2.value,
-            opcode ? opcode : "(none)");
-    }
+    // for (int i = 0; i < instruction_count; i++) {
+    //     const char* opcode = get_opcode(program[i].mnemonic);
+    //     fprintf(out_ptr, "%-6s | %-4s reg=%2d val=%04X | %-4s reg=%2d val=%04X | opcode: %s\n",
+    //         program[i].mnemonic,
+    //         type_name[program[i].operand1.type], program[i].operand1.reg, program[i].operand1.value,
+    //         type_name[program[i].operand2.type], program[i].operand2.reg, program[i].operand2.value,
+    //         opcode ? opcode : "(none)");
+    // }
     
 
 
