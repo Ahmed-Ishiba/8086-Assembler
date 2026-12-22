@@ -228,6 +228,29 @@ void parseOperand(Operand* op, const char* token) {
     }
 }
 
+int encode(const InstructionForm* form, const instruction* inst, unsigned char* out){
+    int n =0;
+    unsigned char op = form->opcode;
+    
+    if(form->encoding == ENC_OPCODE_REG)op+=getRegisterCode(inst->operand1.reg);
+
+    out[n++] = op;
+
+    if(form->encoding == ENC_MODRM || form->encoding == ENC_MODRM_EXT){
+        int modrm = calcModRM(form, inst);
+        if(modrm <0) return -1;
+        out[n++] = (unsigned char) modrm;
+    }
+    int val = inst->operand2.value;
+    if(form->src == OP_IMM16){
+        out[n++] = val & 0xFF;
+        out[n++] = (val>>8) & 0xFF;
+    }
+    if(form->src == OP_IMM8) out[n++] = val &0xFF;
+    return n;
+}
+
+
 int main(){
     FILE* ptr;
     FILE* out_ptr;
@@ -263,16 +286,30 @@ int main(){
         instruction_count++;
 
     }
-    static const char* type_name[] = {"REG","SEG","IMM","MEM","NONE"};
-    // for (int i = 0; i < instruction_count; i++) {
-    //     const char* opcode = get_opcode(program[i].mnemonic);
-    //     fprintf(out_ptr, "%-6s | %-4s reg=%2d val=%04X | %-4s reg=%2d val=%04X | opcode: %s\n",
-    //         program[i].mnemonic,
-    //         type_name[program[i].operand1.type], program[i].operand1.reg, program[i].operand1.value,
-    //         type_name[program[i].operand2.type], program[i].operand2.reg, program[i].operand2.value,
-    //         opcode ? opcode : "(none)");
-    // }
     
+    int addr = 0;
+    for (int i = 0; i < instruction_count; i++) {
+        instruction* in = &program[i];
+
+        if (strcmp(in->mnemonic, "ORG") == 0) {      // directive: sets the start address, makes no bytes
+            addr = in->operand1.value;
+            continue;
+        }
+
+        const InstructionForm* form = findInstructionForm(*in);
+        unsigned char bytes[8];
+        int n = form ? encode(form, in, bytes) : -1;
+
+        if (n < 0) {
+            fprintf(out_ptr, "ERROR: cannot encode '%s'\n", in->mnemonic);
+            continue;
+        }
+
+        fprintf(out_ptr, "%04X: ", addr);
+        for (int j = 0; j < n; j++) fprintf(out_ptr, "%02X ", bytes[j]);
+        fprintf(out_ptr, "\n");
+        addr += n;
+    }
 
 
     fclose(ptr);
