@@ -5,6 +5,23 @@
 
 #define MAX_TOKEN_LENGTH 16
 #define MAX_INSTRUCTIONS 50
+
+// ADD/OR/ADC/SBB/AND/SUB/XOR/CMP: 
+#define ALU(n, base, ext) \
+    {n, OP_AL,  OP_IMM8,  (base) + 4, ENC_ACC_IMM,   -1},  \
+    {n, OP_AX,  OP_IMM16, (base) + 5, ENC_ACC_IMM,   -1},  \
+    {n, OP_RM8,  OP_IMM8,  0x80,      ENC_MODRM_EXT, ext}, \
+    {n, OP_RM16, OP_IMM16, 0x81,      ENC_MODRM_EXT, ext}, \
+    {n, OP_RM8,  OP_R8,    (base),     ENC_MODRM,    -1},  \
+    {n, OP_RM16, OP_R16,   (base) + 1, ENC_MODRM,    -1},  \
+    {n, OP_R8,   OP_RM8,   (base) + 2, ENC_MODRM,    -1},  \
+    {n, OP_R16,  OP_RM16,  (base) + 3, ENC_MODRM,    -1}
+
+// NOT/MUL/IMUL/DIV/IDIV
+#define UNARY(n, ext) \
+    {n, OP_RM8,  OP_NONE, 0xF6, ENC_MODRM_EXT, ext}, \
+    {n, OP_RM16, OP_NONE, 0xF7, ENC_MODRM_EXT, ext}
+
 typedef enum {
     REGISTER,
     SEGMENT,
@@ -20,7 +37,9 @@ typedef enum {
     OP_RM16,
     OP_SREG,
     OP_IMM8,
-    OP_IMM16
+    OP_IMM16,
+    OP_AL,
+    OP_AX
 } OperandPattern;
 typedef enum {
     ENC_MODRM,
@@ -91,7 +110,52 @@ InstructionForm instruction_table[] = {
     // MOV r/m16, imm16
     {"MOV", OP_RM16, OP_IMM16, 0xC7, ENC_MODRM_EXT, 0},
     // MOV r8, imm8
-    {"MOV", OP_R8, OP_IMM8, 0xB0, ENC_OPCODE_REG, -1}
+    {"MOV", OP_R8, OP_IMM8, 0xB0, ENC_OPCODE_REG, -1},
+
+    {"HLT",  OP_NONE, OP_NONE, 0xF4, ENC_FIXED, -1},
+    {"NOP",  OP_NONE, OP_NONE, 0x90, ENC_FIXED, -1},
+    {"CLC",  OP_NONE, OP_NONE, 0xF8, ENC_FIXED, -1},
+    {"STC",  OP_NONE, OP_NONE, 0xF9, ENC_FIXED, -1},
+    {"CMC",  OP_NONE, OP_NONE, 0xF5, ENC_FIXED, -1},
+    {"CLD",  OP_NONE, OP_NONE, 0xFC, ENC_FIXED, -1},
+    {"STD",  OP_NONE, OP_NONE, 0xFD, ENC_FIXED, -1},
+    {"CLI",  OP_NONE, OP_NONE, 0xFA, ENC_FIXED, -1},
+    {"STI",  OP_NONE, OP_NONE, 0xFB, ENC_FIXED, -1},
+    {"WAIT", OP_NONE, OP_NONE, 0x9B, ENC_FIXED, -1},
+    {"RET",  OP_NONE, OP_NONE, 0xC3, ENC_FIXED, -1},
+    {"IRET", OP_NONE, OP_NONE, 0xCF, ENC_FIXED, -1},
+    {"MOVSB", OP_NONE, OP_NONE, 0xA4, ENC_FIXED, -1},
+    {"MOVSW", OP_NONE, OP_NONE, 0xA5, ENC_FIXED, -1},
+    {"CMPSB", OP_NONE, OP_NONE, 0xA6, ENC_FIXED, -1},
+    {"CMPSW", OP_NONE, OP_NONE, 0xA7, ENC_FIXED, -1},
+    {"SCASB", OP_NONE, OP_NONE, 0xAE, ENC_FIXED, -1},
+    {"SCASW", OP_NONE, OP_NONE, 0xAF, ENC_FIXED, -1},
+    {"LODSB", OP_NONE, OP_NONE, 0xAC, ENC_FIXED, -1},
+    {"LODSW", OP_NONE, OP_NONE, 0xAD, ENC_FIXED, -1},
+
+    // two-operand ALU family
+    ALU("ADD", 0x00, 0),
+    ALU("OR",  0x08, 1),
+    ALU("ADC", 0x10, 2),
+    ALU("SBB", 0x18, 3),
+    ALU("AND", 0x20, 4),
+    ALU("SUB", 0x28, 5),
+    ALU("XOR", 0x30, 6),
+    ALU("CMP", 0x38, 7),
+
+    // INC/DEC: the 16-bit register row must come before the r/m16 row
+    {"INC", OP_R16,  OP_NONE, 0x40, ENC_OPCODE_REG, -1},
+    {"INC", OP_RM8,  OP_NONE, 0xFE, ENC_MODRM_EXT,   0},
+    {"INC", OP_RM16, OP_NONE, 0xFF, ENC_MODRM_EXT,   0},
+    {"DEC", OP_R16,  OP_NONE, 0x48, ENC_OPCODE_REG, -1},
+    {"DEC", OP_RM8,  OP_NONE, 0xFE, ENC_MODRM_EXT,   1},
+    {"DEC", OP_RM16, OP_NONE, 0xFF, ENC_MODRM_EXT,   1},
+
+    UNARY("NOT", 2),
+    UNARY("MUL", 4),
+    UNARY("IMUL", 5),
+    UNARY("DIV", 6),
+    UNARY("IDIV", 7),
     
 };
 
@@ -131,6 +195,10 @@ int matches(Operand op, OperandPattern pattern) {
             return op.type == IMMEDIATE &&op.value >= -128 && op.value <= 255;
         case OP_IMM16:
             return op.type == IMMEDIATE &&op.value >= -32768 && op.value <= 65535;
+        case OP_AL:
+            return op.type == REGISTER && op.reg == AL;
+        case OP_AX:
+            return op.type == REGISTER && op.reg == AX;
         default:
             return 0;
     }
@@ -286,7 +354,7 @@ int main(){
         instruction_count++;
 
     }
-    
+
     int addr = 0;
     for (int i = 0; i < instruction_count; i++) {
         instruction* in = &program[i];
