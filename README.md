@@ -20,3 +20,5 @@ Everything should be working but i am too scared to try lmao, to summarize this 
 - edited the encoding function to correctly identify a normal register from a segment register
 
 Let's test now!
+
+ok it works perfectly so as a break i will implement the argv and argc so i can pass the file to it, then I will implement the memory addressing as well as the:labels and jumps which should introduce the concept of 2 pass assemblers that i heard about, directives and IN/OUT
