@@ -10,3 +10,5 @@ Honestly I don't know why I had 2 functions that just parse the register and the
 ok now we move on to the hard part, I made chatgpt write the lookup table and then I discovered that some instructions have more than one opcode thank you microprocessors professor for not telling me something like this, anyway i am kinda stumped on what to do so i am researching a bit, i thought about maybe adding conditions that check the operands and then decide but i feel like there is a more efficient way, I think by now it is very clear that I have zero knowledge about this so I will try to learn more
 
 Encoding the MOV instructions is a success what is left to do is edit some functions in order to support all instructions, the changes should be simple first thing is to ofcourse to include the instructions in the lookup table I made (which will be done by AI because I am too lazy) then I think i must modify the calcModRM function to support memory access and segment registers as well as the encode function
+
+ok nice progress i supported all instructions except the PUSH/POP, shift instructions and the XCHG. I tested the code and it generated the correct output
