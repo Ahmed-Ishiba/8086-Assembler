@@ -12,3 +12,11 @@ ok now we move on to the hard part, I made chatgpt write the lookup table and th
 Encoding the MOV instructions is a success what is left to do is edit some functions in order to support all instructions, the changes should be simple first thing is to ofcourse to include the instructions in the lookup table I made (which will be done by AI because I am too lazy) then I think i must modify the calcModRM function to support memory access and segment registers as well as the encode function
 
 ok nice progress i supported all instructions except the PUSH/POP, shift instructions and the XCHG. I tested the code and it generated the correct output
+
+Everything should be working but i am too scared to try lmao, to summarize this is what i modified in order to support shift registers:  
+
+- added get segment number to get segment binary
+- added the instructions into the lookup table obviously
+- edited the encoding function to correctly identify a normal register from a segment register
+
+Let's test now!
