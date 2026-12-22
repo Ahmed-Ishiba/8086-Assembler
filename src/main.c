@@ -22,6 +22,15 @@
     {n, OP_RM8,  OP_NONE, 0xF6, ENC_MODRM_EXT, ext}, \
     {n, OP_RM16, OP_NONE, 0xF7, ENC_MODRM_EXT, ext}
 
+
+// Shifts/rotates: count is either the number 1 or CL. Differ only in /digit.
+#define SHIFT(n, ext) \
+    {n, OP_RM8,  OP_ONE, 0xD0, ENC_MODRM_EXT, ext}, \
+    {n, OP_RM16, OP_ONE, 0xD1, ENC_MODRM_EXT, ext}, \
+    {n, OP_RM8,  OP_CL,  0xD2, ENC_MODRM_EXT, ext}, \
+    {n, OP_RM16, OP_CL,  0xD3, ENC_MODRM_EXT, ext}
+    
+
 typedef enum {
     REGISTER,
     SEGMENT,
@@ -161,6 +170,21 @@ InstructionForm instruction_table[] = {
     UNARY("IMUL", 5),
     UNARY("DIV", 6),
     UNARY("IDIV", 7),
+    // PUSH / POP
+    {"PUSH", OP_R16,   OP_NONE, 0x50, ENC_OPCODE_REG,  -1},
+    {"PUSH", OP_SREG,  OP_NONE, 0x06, ENC_OPCODE_SREG, -1},
+    {"POP",  OP_R16,   OP_NONE, 0x58, ENC_OPCODE_REG,  -1},
+    {"POP",  OP_SREGW, OP_NONE, 0x07, ENC_OPCODE_SREG, -1},
+
+    // shifts and rotates
+    SHIFT("ROL", 0), SHIFT("ROR", 1), SHIFT("RCL", 2), SHIFT("RCR", 3),
+    SHIFT("SHL", 4), SHIFT("SAL", 4), SHIFT("SHR", 5), SHIFT("SAR", 7),
+
+    // XCHG: the accumulator forms are the short 1-byte ones, so they go first
+    {"XCHG", OP_AX,   OP_R16, 0x90, ENC_OPCODE_REG2, -1},
+    {"XCHG", OP_R16,  OP_AX,  0x90, ENC_OPCODE_REG,  -1},
+    {"XCHG", OP_RM8,  OP_R8,  0x86, ENC_MODRM,       -1},
+    {"XCHG", OP_RM16, OP_R16, 0x87, ENC_MODRM,       -1},
     
 };
 
@@ -204,6 +228,13 @@ int matches(Operand op, OperandPattern pattern) {
             return op.type == REGISTER && op.reg == AL;
         case OP_AX:
             return op.type == REGISTER && op.reg == AX;
+
+        case OP_CL:
+            return op.type == REGISTER && op.reg == CL;
+        case OP_ONE:
+            return op.type == IMMEDIATE && op.value == 1;
+        case OP_SREGW:
+            return op.type == SEGMENT && op.reg != CS;
         default:
             return 0;
     }
@@ -232,6 +263,15 @@ typedef enum {
     OP_IMM16
 } OperandPattern;
 */
+int getSegCode(Register reg) {
+    switch (reg) {
+        case ES: return 0;
+        case CS: return 1;
+        case SS: return 2;
+        case DS: return 3;
+        default: return -1;
+    }
+}
 int getRegisterCode(Register reg) {
     if (reg >= AL && reg <= BH)return reg;
     if (reg >= AX && reg <= DI)return reg - AX;
@@ -305,8 +345,15 @@ int encode(const InstructionForm* form, const instruction* inst, unsigned char* 
     int n =0;
     unsigned char op = form->opcode;
     
-    if(form->encoding == ENC_OPCODE_REG)op+=getRegisterCode(inst->operand1.reg);
-
+    if (form->encoding == ENC_OPCODE_REG)
+        op += getRegisterCode(inst->operand1.reg);
+    else if (form->encoding == ENC_OPCODE_REG2)
+        op += getRegisterCode(inst->operand2.reg);
+    else if (form->encoding == ENC_OPCODE_SREG) {
+        int s = getSegCode(inst->operand1.reg);
+        if (s < 0) return -1;
+        op += s << 3;
+    }
     out[n++] = op;
 
     if(form->encoding == ENC_MODRM || form->encoding == ENC_MODRM_EXT){
