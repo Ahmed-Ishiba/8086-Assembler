@@ -371,7 +371,15 @@ int encode(const InstructionForm* form, const instruction* inst, unsigned char* 
 }
 
 
-int main(){
+int main(int argc, char** argv){
+    if (argc < 2) { fprintf(stderr, "usage: %s input.asm [-o out.com] [-l listing.txt]\n", argv[0]); return 1; }
+    const char* in_name  = argv[1];
+    const char* out_name = "a.com";
+    const char* lst_name = NULL;
+    for (int i = 2; i + 1 < argc; i += 2) {
+        if (!strcmp(argv[i], "-o")) out_name = argv[i + 1];
+        if (!strcmp(argv[i], "-l")) lst_name = argv[i + 1];
+    }
     FILE* ptr;
     FILE* out_ptr;
 
