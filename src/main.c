@@ -39,14 +39,19 @@ typedef enum {
     OP_IMM8,
     OP_IMM16,
     OP_AL,
-    OP_AX
+    OP_AX,
+    OP_CL,     
+    OP_ONE,
+    OP_SREGW 
 } OperandPattern;
 typedef enum {
     ENC_MODRM,
     ENC_MODRM_EXT,
     ENC_OPCODE_REG,
     ENC_FIXED,
-    ENC_ACC_IMM
+    ENC_ACC_IMM,
+    ENC_OPCODE_REG2,
+    ENC_OPCODE_SREG
 } EncodingType;
 typedef enum {
     AL = 0,
