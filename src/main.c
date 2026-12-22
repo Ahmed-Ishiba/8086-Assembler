@@ -385,8 +385,8 @@ int main(int argc, char** argv){
 
     char buffer[4096];
     
-    out_ptr = fopen("out.txt", "w");
-    ptr = fopen("test.asm", "r");
+    out_ptr = fopen(out_name, "w");
+    ptr = fopen(in_name, "r");
     
     if (ptr == NULL) {perror("Error opening test.asm");return 1;}
     if(out_ptr == NULL){perror("Error opening out.txt");return 1;}
